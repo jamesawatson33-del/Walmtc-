@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0071ce">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Walmart">
+<title>Walmart</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:#e9ebee}
+  #stage{display:flex;justify-content:center;padding:18px 0 28px;font-family:"Bogle","Helvetica Neue",Helvetica,Arial,sans-serif}
+  #phone{position:relative;width:392px;height:min(812px,100svh);background:#fff;border-radius:42px;overflow:hidden;
+    box-shadow:0 0 0 11px #16181d,0 0 0 13px #2c2f36,0 26px 60px rgba(0,0,0,.45);
+    display:flex;flex-direction:column;color:#2e2f32;
+    --blue:#0071ce;--bluedeep:#004f9a;--yellow:#ffc220;--gray:#74767c;--line:#e3e4e5;--green:#2a8703;--red:#de1c24}
+  #sbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;
+    font-weight:700;flex:0 0 auto;background:#fff;z-index:6;position:relative}
+  #sbar.onblue{background:var(--blue);color:#fff}
+  #sbar .r{display:flex;align-items:center;gap:5px}
+  #sbar .notch{position:absolute;left:50%;transform:translateX(-50%);top:8px;width:96px;height:26px;border-radius:16px;background:#16181d}
+  #screens{position:relative;flex:1 1 auto;overflow:hidden}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;transform:translateX(100%);
+    transition:transform .28s cubic-bezier(.3,.9,.2,1);z-index:1}
+  .screen.active{transform:translateX(0);z-index:3}
+  .screen.behind{transform:translateX(-24%);z-index:2}
+  .scroll{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  .scroll::-webkit-scrollbar{width:0}
+  #s-splash{background:linear-gradient(170deg,#0071ce 0%,#005fae 55%,#004f9a 100%);align-items:center;justify-content:center;
+    transform:translateX(0);z-index:3;cursor:pointer}
+  #s-splash .logo{display:flex;align-items:center;gap:10px}
+  #s-splash .word{font-size:44px;font-weight:800;color:#fff;letter-spacing:-1.4px}
+  #s-splash .sub{margin-top:14px;color:#cfe4f6;font-size:15px;font-weight:700;letter-spacing:2.6px;text-transform:uppercase}
+  #s-splash .tap{margin-top:44px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);color:#fff;
+    padding:13px 30px;border-radius:999px;font-size:15px;font-weight:800;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.72;transform:scale(.975)}}
+  #s-splash .foot{position:absolute;bottom:34px;font-size:11px;color:#bcd7ee;letter-spacing:.6px}
+  .hd{background:var(--blue);color:#fff;flex:0 0 auto;padding:6px 16px 14px;position:relative}
+  .hd.flat{padding-top:14px}
+  .hdrow{display:flex;align-items:center;gap:11px;min-height:34px}
+  .hdrow .title{font-size:19px;font-weight:800;letter-spacing:-.3px;flex:1}
+  .back{width:32px;height:32px;border:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;flex:0 0 auto}
+  .back:active{background:rgba(255,255,255,.18)}
+  .hd .storeline{display:flex;align-items:center;gap:7px;margin-top:2px;font-size:12.5px;color:#d5e7f7}
+  .pill{background:var(--green);color:#fff;font-size:10px;font-weight:800;letter-spacing:.6px;padding:3px 8px;border-radius:999px;text-transform:uppercase}
+  .spark{flex:0 0 auto}
+  .hdcart{margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800}
+  .storecard{background:#eef6fd;border-bottom:1px solid #dbe9f6;padding:11px 16px 12px;flex:0 0 auto}
+  .storecard .nm{font-size:14px;font-weight:800;color:#0b3d67}
+  .storecard .ln{font-size:11.5px;color:#41627e;margin-top:2px;line-height:1.5}
+  .storecard .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:7px}
+  .storecard .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:#6b87a0;font-weight:800}
+  .storecard .v{font-size:12px;font-weight:700;color:#12395c}
+  .ef{display:inline-block;min-width:16px;outline:none;border-radius:4px;padding:0 1px;transition:background .15s,box-shadow .15s}
+  .ef:focus{background:#fffbe3;box-shadow:0 0 0 2px var(--yellow);color:#111!important}
+  .ef:hover{background:rgba(0,0,0,.045)}
+  .item{display:flex;align-items:center;gap:11px;padding:10px 16px;cursor:pointer;border-bottom:1px solid #f0f1f2}
+  .item:active{background:#f7f8f9}
+  .thumb{width:44px;height:44px;border-radius:8px;background:#f1f2f3;display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 auto;border:1px solid #e8e9ea}
+  .item .body{flex:1;min-width:0}
+  .item .nm{font-size:14px;font-weight:600;line-height:1.3;color:#1c1e21;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .meta{font-size:11px;color:var(--gray);margin-top:2px;font-variant-numeric:tabular-nums}
+  .item .pr{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .empty{padding:52px 30px;text-align:center;color:var(--gray)}
+  .empty .big{font-size:40px;margin-bottom:12px;opacity:.5}
+  .empty h3{margin:0 0 6px;font-size:16px;color:#2e2f32}
+  .empty p{margin:0;font-size:13px;line-height:1.5}
+  .addrow{margin:12px 16px 18px;border:1.5px dashed #c9ccd0;border-radius:10px;padding:11px;text-align:center;font-size:13.5px;font-weight:800;color:var(--blue);cursor:pointer;background:#fafbfc}
+  .sum{flex:0 0 auto;border-top:1px solid var(--line);background:#fff;padding:10px 16px 12px;box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+  .srow{display:flex;justify-content:space-between;font-size:13px;padding:2.5px 0;color:#4a4c50}
+  .srow .n{font-variant-numeric:tabular-nums;font-weight:700;color:#2e2f32}
+  .srow.tot{font-size:17px;font-weight:800;color:#111;padding-top:7px;margin-top:4px;border-top:1px solid var(--line)}
+  .srow.tot .n{font-size:19px}
+  .save{font-size:11.5px;color:var(--green);font-weight:800;padding:3px 0 1px}
+  .btn{width:100%;border:0;border-radius:999px;padding:15px;font-size:15.5px;font-weight:800;cursor:pointer;font-family:inherit;background:var(--blue);color:#fff}
+  .btn:active{background:var(--bluedeep)}
+  .btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+  .btn.dark{background:#2e2f32}
+  .btn.red{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+  .btn:disabled{background:#c7c9cc;color:#fff}
+  .sum .btn{margin-top:9px}
+  #tabs{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 0 16px}
+  #tabs.hide{display:none}
+  .tab{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#7d8085;cursor:pointer;font-family:inherit;padding:4px 0}
+  .tab.on{color:var(--blue)}
+  .tab .dot{position:absolute;transform:translate(13px,-3px);background:var(--red);color:#fff;font-size:9px;font-weight:800;min-width:15px;height:15px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+  #s-scan{background:#111}
+  #s-scan .hd{background:#111}
+  .view{position:relative;flex:1 1 auto;background:radial-gradient(120% 90% at 50% 40%,#3a3f46 0%,#1d2024 70%,#111 100%);overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}
+  .vid.on{display:block}
+  .cambar{position:absolute;top:10px;left:12px;right:12px;background:rgba(0,0,0,.6);color:#e8eaec;font-size:11.5px;
+    padding:7px 10px;border-radius:8px;text-align:center;z-index:4;line-height:1.35}
+  .frame{width:250px;height:250px;position:relative;border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.42);z-index:3}
+  .frame i{position:absolute;width:34px;height:34px;border:3.5px solid var(--yellow)}
+  .frame i:nth-child(1){top:-1px;left:-1px;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+  .frame i:nth-child(2){top:-1px;right:-1px;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+  .frame i:nth-child(3){bottom:-1px;left:-1px;border-right:0;border-top:0;border-radius:0 0 0 14px}
+  .frame i:nth-child(4){bottom:-1px;right:-1px;border-left:0;border-top:0;border-radius:0 0 14px 0}
+  .laser{position:absolute;left:8px;right:8px;height:2.5px;background:linear-gradient(90deg,transparent,#ff4b4b,#ff9d9d,#ff4b4b,transparent);box-shadow:0 0 14px 3px rgba(255,60,60,.65);animation:sweep 2.1s ease-in-out infinite}
+  @keyframes sweep{0%,100%{top:14px}50%{top:232px}}
+  .hint{position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#e6e8ea;font-size:12.5px;font-weight:700;text-shadow:0 1px 4px #000;z-index:4;padding:0 20px}
+  .shotwrap{flex:0 0 auto;background:#111;padding:14px 0 8px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .shutter{width:68px;height:68px;border-radius:50%;background:#fff;border:4px solid #6d7278;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .1s}
+  .shutter:active{transform:scale(.92)}
+  .shotwrap .lab{color:#c9ccd0;font-size:11px;font-weight:700;letter-spacing:.5px}
+  .manual{flex:0 0 auto;background:#1b1e22;padding:11px 16px 13px;display:flex;gap:8px;border-top:1px solid #2a2e33}
+  .manual input{flex:1;border:1px solid #3a3f45;background:#26292e;border-radius:8px;padding:10px 12px;color:#fff;font-size:13px;font-family:inherit;outline:none;min-width:0}
+  .manual input::placeholder{color:#8b8f95}
+  .manual button{border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:800;font-size:12.5px;padding:0 15px;cursor:pointer;font-family:inherit}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}
+  .flash.go{opacity:.8;transition:none}
+  #toast{position:absolute;left:14px;right:14px;bottom:96px;background:#1f2226;color:#fff;border-radius:12px;padding:12px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:9px;opacity:0;transform:translateY(14px);transition:.22s;z-index:30;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+  #toast.show{opacity:1;transform:translateY(0)}
+  #toast .ok{color:#5fd35f}
+  #scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.22s;z-index:40}
+  #scrim.on{opacity:1;pointer-events:auto}
+  #sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;z-index:41;transform:translateY(105%);transition:transform .26s cubic-bezier(.3,.9,.2,1);padding:8px 18px 24px;max-height:88%;overflow-y:auto}
+  #sheet.on{transform:translateY(0)}
+  #sheet .grab{width:40px;height:4px;border-radius:9px;background:#d5d7da;margin:0 auto 12px}
+  #sheet h3{margin:0 0 14px;font-size:16.5px}
+  .fld{margin-bottom:11px}
+  .fld label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--gray);margin-bottom:5px}
+  .fld input{width:100%;border:1.5px solid #d7d9dc;border-radius:9px;padding:11px 12px;font-size:14.5px;font-family:inherit;outline:none;color:#111;background:#fff}
+  .fld input:focus{border-color:var(--blue)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sheetbtns{display:flex;gap:9px;margin-top:16px}
+  .sheetbtns .btn{padding:13px;font-size:14px}
+  .pad{padding:16px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card .row{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0}
+  .muted{color:var(--gray);font-size:12.5px;line-height:1.55}
+  .doorhd{background:var(--blue);color:#fff;padding:18px 16px 22px;text-align:center;flex:0 0 auto}
+  .doorhd h2{margin:10px 0 4px;font-size:19px}
+  .doorhd p{margin:0;font-size:12.5px;color:#d3e6f7}
+  .qrcard{margin:-14px 18px 0;background:#fff;border-radius:16px;padding:20px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.1)}
+  #qrbox{display:flex;justify-content:center}
+  #barcode{width:100%;height:62px;margin-top:14px;display:none}
+  .qrcard .amt{font-size:27px;font-weight:800;margin-top:12px}
+  .qrcard .sm{font-size:11.5px;color:var(--gray);margin-top:3px;letter-spacing:.5px;text-transform:uppercase;font-weight:800}
+  .paid{display:inline-flex;align-items:center;gap:6px;background:#e9f7e6;color:var(--green);font-weight:800;font-size:12px;padding:5px 12px;border-radius:999px;margin-top:12px}
+  #s-rcpt{background:#eceef0}
+  .paper{background:#fff;margin:14px;padding:20px 18px 30px;border-radius:4px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.62;color:#1b1d20}
+  .paper .c{text-align:center}
+  .paper .sparkline{margin:0 auto 8px;display:block}
+  .paper h5{margin:0;font-size:15px;letter-spacing:.5px;font-weight:800}
+  .paper hr{border:0;border-top:1px dashed #b9bcc0;margin:11px 0}
+  .paper .li{display:flex;justify-content:space-between;gap:10px;padding:1.5px 0;cursor:pointer}
+  .paper .li:active{background:#f4f5f6}
+  .paper .li .d{flex:1;min-width:0}
+  .paper .li .u{font-size:10px;color:#6d7075}
+  .paper .tr{display:flex;justify-content:space-between;padding:1px 0}
+  .paper .tr.b{font-weight:800;font-size:13px}
+  .paper .small{font-size:10px;color:#6d7075}
+  .paper .bcode{margin-top:12px;width:100%;height:58px;display:block}
+  .hintline{font-size:11.5px;color:var(--gray);padding:0 16px 10px;line-height:1.5}
+  .switch{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #f0f1f2;font-size:14px}
+
+  /* ================= FULL SCREEN ON PHONES ================= */
+  @media (max-width:640px), (pointer:coarse){
+    html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#fff;-webkit-user-select:none;user-select:none}
+    #stage{display:block;padding:0;width:100%;height:100%}
+    #phone{width:100%;max-width:none;height:100vh;height:100svh;margin:0;border-radius:0;box-shadow:none}
+    #sbar{height:calc(28px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-left:18px;padding-right:18px}
+    #sbar .notch{display:none}
+    #tabs{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+    .shotwrap{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+    .manual{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+    #sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+    #s-splash .foot{bottom:calc(22px + env(safe-area-inset-bottom))}
+    .fld input{font-size:16px}
+    .manual input{font-size:16px}
+  }
+  @media (display-mode:standalone),(display-mode:fullscreen){
+    html,body{height:100%;overflow:hidden;background:#fff}
+    #stage{display:block;padding:0;height:100%}
+    #phone{width:100%;max-width:none;height:100svh;margin:0;border-radius:0;box-shadow:none}
+    #sbar{height:calc(28px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+    #sbar .notch{display:none}
+    #tabs{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="phone">
+  <div id="sbar">
+    <div class="notch"></div><span id="clock">9:41</span>
+    <div class="r">
+      <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 10.6 5 7.9a3.6 3.6 0 0 1 5 0zM7.5 5.6a6.1 6.1 0 0 0-4.3 1.8L1.6 5.8a8.5 8.5 0 0 1 11.8 0l-1.6 1.6a6.1 6.1 0 0 0-4.3-1.8zM7.5 1.6A10.1 10.1 0 0 0 .4 4.5L0 4.1a10.7 10.7 0 0 1 15 0l-.4.4a10.1 10.1 0 0 0-7.1-2.9z"/></svg>
+      <svg width="24" height="11" viewBox="0 0 24 11"><rect x="0.5" y="0.5" width="20" height="10" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="7" rx="1.5" fill="currentColor"/><path d="M22 4v3a2 2 0 0 0 0-3z" fill="currentColor" opacity=".5"/></svg>
+    </div>
+  </div>
+  <div id="screens">
+
+    <section class="screen" id="s-splash">
+      <div class="logo">
+        <svg class="spark" width="46" height="46" viewBox="0 0 100 100"><g fill="#ffc220"><rect x="44.5" y="2" width="11" height="27" rx="5.5"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(60 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(120 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(180 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(240 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(300 50 50)"/></g></svg>
+        <span class="word">Walmart</span>
+      </div>
+      <div class="sub">Scan &amp; Go</div>
+      <div class="tap">Tap to open</div>
+      <div class="foot">Save money. Live better.</div>
+    </section>
+
+    <section class="screen" id="s-receipt">
+      <div class="hd">
+        <div class="hdrow">
+          <svg class="spark" width="26" height="26" viewBox="0 0 100 100"><g fill="#ffc220"><rect x="44.5" y="2" width="11" height="27" rx="5.5"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(60 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(120 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(180 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(240 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(300 50 50)"/></g></svg>
+          <span class="title">Scan &amp; Go</span>
+          <div class="hdcart"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M2.5 3h2.6l2.4 12.2h11.3l2.2-8.6H6"/></svg><span id="cnt">0</span></div>
+        </div>
+        <div class="storeline"><span class="pill">In store</span><span id="hdStore">Walmart Supercenter</span></div>
+      </div>
+      <div class="storecard">
+        <div class="nm"><span class="ef" data-bind="store.name" contenteditable="true" spellcheck="false"></span></div>
+        <div class="ln"><span class="ef" data-bind="store.addr" contenteditable="true" spellcheck="false"></span></div>
+        <div class="ln"><span class="ef" data-bind="store.city" contenteditable="true" spellcheck="false"></span>, <span class="ef" data-bind="store.state" contenteditable="true" spellcheck="false"></span> <span class="ef" data-bind="store.zip" contenteditable="true" spellcheck="false"></span></div>
+        <div class="grid">
+          <div><div class="k">Store #</div><div class="v"><span class="ef" data-bind="store.no" contenteditable="true" spellcheck="false"></span></div></div>
+          <div><div class="k">Phone</div><div class="v"><span class="ef" data-bind="store.phone" contenteditable="true" spellcheck="false"></span></div></div>
+          <div><div class="k">Manager on duty</div><div class="v"><span class="ef" data-bind="store.mgr" contenteditable="true" spellcheck="false"></span></div></div>
+          <div><div class="k">Transaction</div><div class="v"><span class="ef" data-bind="txn" contenteditable="true" spellcheck="false"></span></div></div>
+        </div>
+      </div>
+      <div class="scroll" id="cartScroll">
+        <div id="items"></div>
+        <div class="addrow" data-act="add">+ Add item manually</div>
+      </div>
+      <div class="sum">
+        <div class="save" id="save">You saved $0.00 with Scan &amp; Go</div>
+        <div class="srow"><span>Subtotal (<span id="qtyAll">0</span> items)</span><span class="n" id="sub">$0.00</span></div>
+        <div class="srow"><span>Estimated tax</span><span class="n" id="tax">$0.00</span></div>
+        <div class="srow tot"><span>Total</span><span class="n" id="tot">$0.00</span></div>
+        <button class="btn" id="checkoutBtn">Check out</button>
+      </div>
+    </section>
+
+    <section class="screen" id="s-scan">
+      <div class="hd flat">
+        <div class="hdrow">
+          <button class="back" data-act="back"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19l-7-7 7-7"/></svg></button>
+          <span class="title" style="font-size:16px">Scan an item</span>
+          <button class="back" data-act="flip" id="flipBtn" title="Switch camera"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M17 12a5 5 0 0 1-8.5 3.5M7 12a5 5 0 0 1 8.5-3.5"/></svg></button>
+          <button class="back" data-act="torch" id="torchBtn" title="Torch"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6l-1 5 4 4v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9l4-4z"/><path d="M9 13h6"/></svg></button>
+        </div>
+      </div>
+      <div class="view">
+        <video class="vid" id="vid" playsinline muted autoplay></video>
+        <div class="cambar" id="cambar">Tap “Enable camera” to scan real barcodes</div>
+        <div class="frame"><i></i><i></i><i></i><i></i><div class="laser"></div></div>
+        <div class="hint" id="scanHint">Align the barcode inside the frame</div>
+        <div class="flash" id="flash"></div>
+      </div>
+      <div class="shotwrap">
+        <button class="shutter" data-act="shoot" aria-label="Scan"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0071ce" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M3 12h18"/></svg></button>
+        <button class="lab" data-act="cam" id="camBtn" style="border:0;background:none;color:#ffc220;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit">Enable camera</button>
+      </div>
+      <div class="manual">
+        <input id="upcIn" inputmode="numeric" placeholder="Enter UPC / item number" />
+        <button data-act="manual">Add</button>
+      </div>
+    </section>
+
+    <section class="screen" id="s-checkout">
+      <div class="hd flat">
+        <div class="hdrow">
+          <button class="back" data-act="back"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19l-7-7 7-7"/></svg></button>
+          <span class="title" style="font-size:17px">Checkout</span>
+        </div>
+      </div>
+      <div class="scroll pad">
+        <div class="card">
+          <div class="row"><span>Order subtotal</span><b id="coSub">$0.00</b></div>
+          <div class="row"><span>Estimated tax</span><b id="coTax">$0.00</b></div>
+          <div class="row" style="border-top:1px solid #eee;margin-top:6px;padding-top:9px"><span style="font-weight:800">Total</span><b id="coTot" style="font-size:17px">$0.00</b></div>
+        </div>
+        <div class="card">
+          <div class="row"><span>Payment method</span><b id="coCard">Visa •••• 4417</b></div>
+          <div class="row"><span class="muted">Edit card</span><span class="ef" data-bind="card" contenteditable="true" spellcheck="false" style="font-size:12.5px;color:#0071ce;font-weight:700"></span></div>
+        </div>
+        <p class="muted" style="margin:2px 0 16px">Pay in the app and show your digital receipt at the door. A paper receipt is not required.</p>
+        <button class="btn" id="payBtn">Pay <span id="payAmt">$0.00</span></button>
+        <div style="height:14px"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-door">
+      <div class="doorhd">
+        <svg class="spark" width="30" height="30" viewBox="0 0 100 100"><g fill="#ffc220"><rect x="44.5" y="2" width="11" height="27" rx="5.5"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(60 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(120 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(180 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(240 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(300 50 50)"/></g></svg>
+        <h2>Show this at the door</h2>
+        <p>Scan &amp; Go · <span id="doorStore">Walmart</span></p>
+      </div>
+      <div class="scroll">
+        <div class="qrcard">
+          <div id="qrbox"></div>
+          <canvas id="barcode" width="600" height="120"></canvas>
+          <div class="amt" id="doorTot">$0.00</div>
+          <div class="sm"><span id="doorCnt">0</span> items · Txn <span id="doorTxn">00000000</span></div>
+          <div class="paid">✓ Paid · <span id="doorCard">Visa 4417</span></div>
+        </div>
+        <div class="pad">
+          <button class="btn ghost" data-act="viewReceipt" style="margin-bottom:9px">View full receipt</button>
+          <button class="btn dark" data-act="newOrder">Start a new order</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-rcpt">
+      <div class="hd flat">
+        <div class="hdrow">
+          <button class="back" data-act="back"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19l-7-7 7-7"/></svg></button>
+          <span class="title" style="font-size:17px">Receipt</span>
+        </div>
+      </div>
+      <div class="scroll" style="background:#eceef0"><div class="paper" id="paper"></div></div>
+    </section>
+
+    <section class="screen" id="s-stores">
+      <div class="hd flat">
+        <div class="hdrow">
+          <button class="back" data-act="back"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19l-7-7 7-7"/></svg></button>
+          <span class="title" style="font-size:17px">Store details</span>
+        </div>
+      </div>
+      <div class="scroll pad">
+        <p class="hintline" style="padding-left:0">Everything here prints onto the receipt and the door pass.</p>
+        <div class="fld"><label>Store name</label><input data-bind="store.name"></div>
+        <div class="fld"><label>Street address</label><input data-bind="store.addr"></div>
+        <div class="two"><div class="fld"><label>City</label><input data-bind="store.city"></div><div class="fld"><label>State</label><input data-bind="store.state"></div></div>
+        <div class="two"><div class="fld"><label>ZIP</label><input data-bind="store.zip"></div><div class="fld"><label>Store #</label><input data-bind="store.no"></div></div>
+        <div class="fld"><label>Phone</label><input data-bind="store.phone" inputmode="tel"></div>
+        <div class="fld"><label>Manager on duty</label><input data-bind="store.mgr"></div>
+        <div class="two"><div class="fld"><label>Register</label><input data-bind="register"></div><div class="fld"><label>Cashier</label><input data-bind="cashier"></div></div>
+        <div class="fld"><label>Transaction #</label><input data-bind="txn" inputmode="numeric"></div>
+        <div class="fld"><label>Date / time</label><input data-bind="when"></div>
+        <button class="btn" data-act="back" style="margin:6px 0 20px">Save store info</button>
+      </div>
+    </section>
+
+    <section class="screen" id="s-acct">
+      <div class="hd flat">
+        <div class="hdrow">
+          <button class="back" data-act="back"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19l-7-7 7-7"/></svg></button>
+          <span class="title" style="font-size:17px">Account</span>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="pad" style="padding-bottom:4px">
+          <div class="fld"><label>Tax rate (%)</label><input data-bind="taxPct" inputmode="decimal"></div>
+          <div class="fld"><label>Payment method</label><input data-bind="card"></div>
+          <div class="fld"><label>Customer name</label><input data-bind="customer"></div>
+        </div>
+        <div class="switch"><span>Paper receipt</span><b style="color:#74767c;font-size:12px">Not required</b></div>
+        <div class="switch"><span>Items in cart</span><b style="font-size:12px" id="acctCnt">0</b></div>
+        <div class="pad">
+          <button class="btn ghost" data-act="viewReceipt" style="margin:14px 0 9px">Preview receipt</button>
+          <button class="btn red" data-act="clear" style="margin-bottom:20px">Clear cart</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav id="tabs">
+    <button class="tab" data-go="s-scan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18"/></svg>Scan</button>
+    <button class="tab on" data-go="s-receipt"><span class="dot" id="tabDot" style="display:none">0</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Receipt</button>
+    <button class="tab" data-go="s-stores"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="2.6"/></svg>Store</button>
+    <button class="tab" data-go="s-acct"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>Account</button>
+  </nav>
+
+  <div id="scrim"></div>
+  <div id="sheet">
+    <div class="grab"></div>
+    <h3>Edit item</h3>
+    <div class="fld"><label>Item name</label><input id="eName"></div>
+    <div class="fld"><label>UPC / item #</label><input id="eUpc" inputmode="numeric"></div>
+    <div class="two"><div class="fld"><label>Price</label><input id="ePrice" inputmode="decimal"></div><div class="fld"><label>Qty</label><input id="eQty" inputmode="numeric"></div></div>
+    <div class="sheetbtns"><button class="btn red" id="eDel">Remove</button><button class="btn" id="eDone">Done</button></div>
+  </div>
+  <div id="toast"><span class="ok">✓</span><span id="toastMsg">Item added</span></div>
+</div>
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const KEY = 'wm_sg_v2';
+  const money = n => '$' + (Math.round(n*100)/100).toFixed(2);
+
+  const CATALOG = [
+    ['Great Value Whole Milk, 1 gal','078742160742',3.98,'🥛'],
+    ['Great Value White Sandwich Bread','078742043601',1.68,'🍞'],
+    ['Bananas, priced per lb','004011000000',0.62,'🍌'],
+    ['Marketside Caesar Salad Kit','006812200000',4.47,'🥗'],
+    ['Great Value Large Eggs, 12 ct','078742044202',3.22,'🥚'],
+    ['Tyson Boneless Chicken Breast, 1 lb','002370000000',5.94,'🍗'],
+    ['Barilla Penne Pasta, 16 oz','000760000000',1.98,'🍝'],
+    ['Prego Traditional Pasta Sauce','000510000000',2.68,'🥫'],
+    ['Kraft Singles American, 16 ct','002100000000',4.28,'🧀'],
+    ['Coca-Cola, 12 pk cans','004900000000',7.48,'🥤'],
+    ["Lay's Classic Potato Chips",'002840000000',4.98,'🥔'],
+    ['Doritos Nacho Cheese','002840000012',4.68,'🌮'],
+    ['Great Value Spring Water, 24 pk','078742011012',3.98,'💧'],
+    ['Folgers Classic Roast Coffee','002550000000',9.94,'☕'],
+    ['Quaker Instant Oatmeal','003000000000',4.12,'🥣'],
+    ['Jif Creamy Peanut Butter','005150000000',3.94,'🥜'],
+    ["Smucker's Strawberry Preserves",'005150000011',3.48,'🍓'],
+    ['Great Value Long Grain Rice, 5 lb','078742055011',4.24,'🍚'],
+    ["Bush's Original Baked Beans",'003940000000',1.28,'🫘'],
+    ['Hebrew National Beef Franks','000730000000',5.48,'🌭'],
+    ['Oscar Mayer Deli Turkey','004470000000',4.98,'🦃'],
+    ['Mission Flour Tortillas, 10 ct','007370000000',3.12,'🫓'],
+    ['Avocados, each','004046000000',1.18,'🥑'],
+    ['Roma Tomatoes, per lb','004663000000',1.34,'🍅'],
+    ['Red Seedless Grapes, per lb','004022000000',2.48,'🍇'],
+    ['Honeycrisp Apple, each','004139000000',1.57,'🍎'],
+    ['Great Value Frozen Broccoli','078742077000',1.98,'🥦'],
+    ['DiGiorno Rising Crust Pizza','007190000000',7.98,'🍕'],
+    ["Ben & Jerry's Chocolate Fudge Brownie",'000768400000',5.28,'🍨'],
+    ['Tide Pods, 25 ct','003700000000',14.97,'🧺'],
+    ['Bounty Paper Towels, 6 rolls','003700000011',12.44,'🧻'],
+    ['Charmin Ultra Soft, 12 rolls','003700000022',16.98,'🚽'],
+    ['Dawn Dish Soap, 19.4 oz','003700000033',4.44,'🧴'],
+    ['Colgate Cavity Protection Toothpaste','003500000000',2.97,'🪥'],
+    ['Advil Ibuprofen, 100 ct','003050000000',9.98,'💊'],
+    ['Purina Dog Chow, 16 lb','000178000000',14.48,'🐕'],
+    ['Duracell AA Batteries, 8 pk','004133000000',9.47,'🔋'],
+    ['Great Value All Purpose Flour, 5 lb','078742099000',2.24,'🌾'],
+    ["Kellogg's Frosted Flakes",'003800000000',4.84,'🥇'],
+    ['Starbucks Frappuccino 4 pk','000120000000',6.48,'🧋']
+  ];
+
+  let state = {
+    store:{name:'Walmart Supercenter',addr:'3450 Ranch Road 620 N',city:'Austin',state:'TX',zip:'78738',
+           phone:'(512) 263-4110',no:'0598',mgr:'D. Whitaker'},
+    taxPct:'8.25',card:'Visa •••• 4417',customer:'J. Alvarez',
+    register:'SC-04',cashier:'Scan & Go',txn:'',when:'',
+    items:[],saved:0,paid:false,editing:null
+  };
+
+  function load(){ try{ const r = localStorage.getItem(KEY); if(r) state = Object.assign(state, JSON.parse(r)); }catch(e){} if(!state.txn) newTxn(); }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+  function newTxn(){
+    state.txn = String(Math.floor(10000000 + Math.random()*89999999));
+    const d = new Date();
+    state.when = d.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'}) + ' ' +
+                 d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  }
+  function getP(p){ return p.split('.').reduce((o,k)=> o==null?undefined:o[k], state); }
+  function setP(p,v){ const a = p.split('.'); let o = state; for(let i=0;i<a.length-1;i++) o = o[a[i]]; o[a[a.length-1]] = v; save(); }
+
+  function totals(){
+    const sub = state.items.reduce((s,i)=> s + i.price*i.qty, 0);
+    const tax = sub * (parseFloat(state.taxPct||0)/100);
+    return {sub, tax, tot: sub + tax, qty: state.items.reduce((s,i)=> s+i.qty, 0)};
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  function syncFields(){
+    $$('[data-bind]').forEach(el=>{
+      if(el === document.activeElement) return;
+      const v = getP(el.dataset.bind);
+      if(el.tagName === 'INPUT'){ if(el.value !== String(v ?? '')) el.value = v ?? ''; }
+      else if(v !== undefined && el.textContent !== String(v)) el.textContent = v;
+    });
+  }
+
+  function renderItems(){
+    const box = $('#items');
+    box.innerHTML = state.items.length ? state.items.map(i=>`
+      <div class="item" data-id="${i.id}">
+        <div class="thumb">${i.emoji}</div>
+        <div class="body"><div class="nm">${esc(i.name)}</div>
+        <div class="meta">${esc(i.upc)} · Qty ${i.qty} · ${money(i.price)} ea</div></div>
+        <div class="pr">${money(i.price*i.qty)}</div>
+      </div>`).join('')
+      : '<div class="empty"><div class="big">🛒</div><h3>Your cart is empty</h3><p>Tap the scanner and start adding items as you shop.</p></div>';
+    const t = totals();
+    $('#sub').textContent = money(t.sub);
+    $('#tax').textContent = money(t.tax);
+    $('#tot').textContent = money(t.tot);
+    $('#qtyAll').textContent = t.qty;
+    $('#cnt').textContent = t.qty;
+    $('#save').textContent = state.saved > 0 ? 'You saved ' + money(state.saved) + ' with Scan & Go' : 'You saved $0.00 with Scan & Go';
+    $('#checkoutBtn').disabled = !state.items.length;
+    $('#tabDot').style.display = t.qty ? 'flex' : 'none';
+    $('#tabDot').textContent = t.qty;
+    $('#acctCnt').textContent = t.qty;
+    $('#coSub').textContent = money(t.sub);
+    $('#coTax').textContent = money(t.tax);
+    $('#coTot').textContent = money(t.tot);
+    $('#payAmt').textContent = money(t.tot);
+    $('#coCard').textContent = state.card;
+  }
+
+  function drawBarcode(cv){
+    const ctx = cv.getContext('2d'); const src = cv.dataset.bars || '0';
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+    let x = 6, seed = 0;
+    for(let i=0;i<src.length;i++) seed += src.charCodeAt(i);
+    ctx.fillStyle = '#111';
+    while(x < cv.width - 6){
+      seed = (seed * 9301 + 49297) % 233280;
+      const w = 1 + (seed % 4);
+      if(seed % 3 !== 0) ctx.fillRect(x, 4, w, cv.height - 22);
+      x += w + 1 + (seed % 3);
+    }
+  }
+
+  function renderPaper(){
+    const t = totals();
+    $('#paper').innerHTML = `
+      <div class="c">
+        <svg class="sparkline" width="30" height="30" viewBox="0 0 100 100"><g fill="#0071ce"><rect x="44.5" y="2" width="11" height="27" rx="5.5"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(60 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(120 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(180 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(240 50 50)"/><rect x="44.5" y="2" width="11" height="27" rx="5.5" transform="rotate(300 50 50)"/></g></svg>
+        <h5><span class="ef" data-bind="store.name" contenteditable="true" spellcheck="false"></span></h5>
+        <div><span class="ef" data-bind="store.addr" contenteditable="true" spellcheck="false"></span></div>
+        <div><span class="ef" data-bind="store.city" contenteditable="true" spellcheck="false"></span>, <span class="ef" data-bind="store.state" contenteditable="true" spellcheck="false"></span> <span class="ef" data-bind="store.zip" contenteditable="true" spellcheck="false"></span></div>
+        <div>Store #<span class="ef" data-bind="store.no" contenteditable="true" spellcheck="false"></span> · <span class="ef" data-bind="store.phone" contenteditable="true" spellcheck="false"></span></div>
+        <div class="small">Manager: <span class="ef" data-bind="store.mgr" contenteditable="true" spellcheck="false"></span></div>
+      </div>
+      <hr>
+      <div class="tr"><span>SCAN &amp; GO</span><span>REG <span class="ef" data-bind="register" contenteditable="true" spellcheck="false"></span></span></div>
+      <div class="tr"><span>DATE</span><span class="ef" data-bind="when" contenteditable="true" spellcheck="false"></span></div>
+      <div class="tr"><span>TXN</span><span class="ef" data-bind="txn" contenteditable="true" spellcheck="false"></span></div>
+      <div class="tr"><span>CASHIER</span><span class="ef" data-bind="cashier" contenteditable="true" spellcheck="false"></span></div>
+      <hr>
+      ${state.items.map(i=>`<div class="li" data-id="${i.id}"><div class="d"><div>${esc(i.name)}</div><div class="u">${esc(i.upc)} &nbsp; ${i.qty} @ ${money(i.price)}</div></div><div>${money(i.price*i.qty)}</div></div>`).join('') || '<div class="c small">NO ITEMS</div>'}
+      <hr>
+      <div class="tr"><span>SUBTOTAL</span><span>${money(t.sub)}</span></div>
+      <div class="tr"><span>TAX ${state.taxPct}%</span><span>${money(t.tax)}</span></div>
+      <div class="tr b"><span>TOTAL</span><span>${money(t.tot)}</span></div>
+      <div class="tr"><span>${esc(state.card)}</span><span>${money(t.tot)}</span></div>
+      <hr>
+      <div class="c small">ITEMS SOLD: ${t.qty}<br>Thank you for shopping at Walmart<br>Save money. Live better.</div>
+      <canvas class="bcode" data-bars="${state.txn}${Math.round(t.tot*100)}" width="560" height="110"></canvas>
+      <div class="c small" style="letter-spacing:2px">${state.txn}</div>`;
+    $$('.paper canvas[data-bars]').forEach(drawBarcode);
+    syncFields();
+  }
+
+  function renderDoor(){
+    const t = totals();
+    $('#doorTot').textContent = money(t.tot);
+    $('#doorCnt').textContent = t.qty;
+    $('#doorTxn').textContent = state.txn;
+    $('#doorCard').textContent = state.card;
+    $('#doorStore').textContent = state.store.name;
+    const box = $('#qrbox'); box.innerHTML = '';
+    const payload = 'WM|' + state.store.no + '|' + state.txn + '|' + t.tot.toFixed(2) + '|' + t.qty;
+    if(window.QRCode){
+      try{ new QRCode(box, {text:payload, width:190, height:190, colorDark:'#111', colorLight:'#fff', correctLevel:QRCode.CorrectLevel.M}); return; }
+      catch(e){}
+    }
+    $('#barcode').style.display = 'block'; drawBarcode($('#barcode'));
+  }
+
+  let camStream = null, camOn = false, facing = 'environment', zxReader = null, detTimer = null,
+      lastCode = '', lastT = 0, busy = false, torchOn = false;
+
+  function camStatus(msg){ $('#cambar').textContent = msg; }
+
+  async function startCamera(){
+    if(camOn) return;
+    camStatus('Starting camera…');
+    try{
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name:'Unsupported'};
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video:{facingMode:{ideal:facing}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+      const v = $('#vid');
+      v.srcObject = camStream;
+      await v.play().catch(()=>{});
+      camOn = true;
+      v.classList.add('on');
+      $('#camBtn').textContent = 'Camera on — tap to stop';
+      $('#scanHint').textContent = 'Hold steady, scanning automatically';
+      if('BarcodeDetector' in window){ camStatus('Live scanning · native decoder'); startNative(); }
+      else if(window.ZXing){ camStatus('Live scanning'); startZxing(); }
+      else camStatus('Point at the barcode, then tap the shutter');
+    }catch(err){
+      stopCamera();
+      const n = err && err.name;
+      const m = n === 'NotAllowedError' ? 'Camera permission blocked — tap the shutter or type a UPC'
+              : n === 'NotFoundError' ? 'No camera found — tap the shutter or type a UPC'
+              : 'Camera unavailable here — tap the shutter or type a UPC';
+      camStatus(m); $('#scanHint').textContent = m;
+      $('#camBtn').textContent = 'Enable camera';
+    }
+  }
+
+  function startNative(){
+    let det;
+    try{ det = new BarcodeDetector({formats:['upc_a','upc_e','ean_13','ean_8','code_128','code_39','itf','codabar','qr_code']}); }
+    catch(e){ try{ det = new BarcodeDetector(); }catch(e2){ camStatus('Tap the shutter to scan'); return; } }
+    const loop = async () => {
+      if(!camOn) return;
+      try{ const f = await det.detect($('#vid')); if(f && f.length) handleCode(f[0].rawValue); }catch(e){}
+      detTimer = setTimeout(loop, 160);
+    };
+    loop();
+  }
+
+  function startZxing(){
+    try{
+      zxReader = new ZXing.BrowserMultiFormatReader();
+      zxReader.decodeFromVideoElement($('#vid'), res => { if(res) handleCode(res.getText()); });
+    }catch(e){ camStatus('Tap the shutter to scan'); }
+  }
+
+  function stopCamera(){
+    camOn = false; torchOn = false;
+    if(detTimer){ clearTimeout(detTimer); detTimer = null; }
+    if(zxReader){ try{ zxReader.reset(); }catch(e){} zxReader = null; }
+    if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream = null; }
+    const v = $('#vid'); if(v){ v.classList.remove('on'); v.srcObject = null; }
+    const b = $('#camBtn'); if(b) b.textContent = 'Enable camera';
+    camStatus('Tap “Enable camera” to scan real barcodes');
+  }
+
+  function handleCode(raw){
+    if(!raw) return;
+    let code = String(raw).trim();
+    if(code.length === 13 && code[0] === '0') code = code.slice(1);
+    const now = Date.now();
+    if(busy || (code === lastCode && now - lastT < 2400)) return;
+    lastCode = code; lastT = now; busy = true;
+    setTimeout(()=> busy = false, 700);
+    const f = findByUpc(code);
+    flash(); beep(); buzz();
+    if(f) addItem(f[0], f[1], f[2], f[3]);
+    else addItem('Great Value Item ' + code.slice(-4), code, +(2.18 + Math.random()*4.5).toFixed(2), '🛍️');
+    toast('Scanned · ' + code);
+  }
+
+  let tT;
+  function toast(m){ $('#toastMsg').textContent = m; $('#toast').classList.add('show'); clearTimeout(tT); tT = setTimeout(()=>$('#toast').classList.remove('show'),1700); }
+  function flash(){ const f = $('#flash'); f.classList.add('go'); setTimeout(()=>f.classList.remove('go'),130); }
+  function buzz(){ try{ navigator.vibrate && navigator.vibrate(35); }catch(e){} }
+  let ac;
+  function beep(){
+    try{
+      ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type='square'; o.frequency.value=1850; g.gain.value=.05;
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+.07);
+    }catch(e){}
+  }
+
+  let idc = 1;
+  function addItem(name, upc, price, emoji){
+    state.items.push({id:'i'+(idc++)+Date.now().toString().slice(-4), name, upc, price, qty:1, emoji: emoji||'🛍️'});
+    if(Math.random() > .55) state.saved += +(price*.12).toFixed(2);
+    save(); renderItems();
+  }
+  function addRandom(){ const c = CATALOG[Math.floor(Math.random()*CATALOG.length)]; addItem(c[0],c[1],c[2],c[3]); beep(); toast('Added · ' + c[0].split(',')[0]); }
+  function findByUpc(u){ return CATALOG.find(c => c[1] === u || c[1].endsWith(u) || u.endsWith(c[1])); }
+
+  function openSheet(id){
+    const it = state.items.find(i=>i.id===id); if(!it) return;
+    state.editing = id;
+    $('#eName').value = it.name; $('#eUpc').value = it.upc; $('#ePrice').value = it.price.toFixed(2); $('#eQty').value = it.qty;
+    $('#scrim').classList.add('on'); $('#sheet').classList.add('on');
+  }
+  function closeSheet(){ $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on'); state.editing = null; }
+
+  let stack = ['s-receipt'];
+  function go(id, push){
+    const cur = document.querySelector('.screen.active'), next = document.getElementById(id);
+    if(cur === next) return;
+    if(id !== 's-scan') stopCamera();
+    if(cur){ cur.classList.remove('active'); cur.classList.add('behind'); setTimeout(()=>cur.classList.remove('behind'),300); }
+    next.classList.add('active');
+    if(push !== false && stack[stack.length-1] !== id) stack.push(id);
+    const noTabs = (id==='s-splash' || id==='s-door');
+    $('#tabs').classList.toggle('hide', noTabs);
+    $('#sbar').classList.toggle('onblue', id !== 's-splash');
+    $$('.tab').forEach(t=>t.classList.toggle('on', t.dataset.go === id || (id==='s-checkout' && t.dataset.go==='s-receipt')));
+    if(id==='s-receipt' || id==='s-checkout') renderItems();
+    if(id==='s-rcpt') renderPaper();
+    if(id==='s-door') renderDoor();
+    if(id==='s-stores' || id==='s-acct') syncFields();
+  }
+  function back(){ if(stack.length>1){ stack.pop(); go(stack[stack.length-1], false); } else go('s-receipt', false); }
+
+  document.addEventListener('click', e => {
+    const tab = e.target.closest('.tab');
+    if(tab) return go(tab.dataset.go);
+    const aEl = e.target.closest('[data-act]');
+    if(aEl){
+      const a = aEl.dataset.act;
+      if(a==='back') return back();
+      if(a==='add'){ addRandom(); toast('Item added to cart'); return; }
+      if(a==='cam'){ camOn ? stopCamera() : startCamera(); return; }
+      if(a==='flip'){
+        facing = facing === 'environment' ? 'user' : 'environment';
+        if(camOn){ stopCamera(); setTimeout(startCamera, 220); }
+        return;
+      }
+      if(a==='torch'){
+        if(!camStream) return startCamera();
+        const tr = camStream.getVideoTracks()[0];
+        const caps = tr.getCapabilities ? tr.getCapabilities() : {};
+        if(!caps.torch){ camStatus('No torch on this device'); return; }
+        torchOn = !torchOn;
+        try{ tr.applyConstraints({advanced:[{torch:torchOn}]}); }catch(err){}
+        return;
+      }
+      if(a==='shoot'){ flash(); setTimeout(()=> addRandom(), 320); return; }
+      if(a==='manual'){
+        const v = $('#upcIn').value.trim(); if(!v) return;
+        const f = findByUpc(v);
+        if(f) addItem(f[0], f[1], f[2], f[3]);
+        else addItem('Great Value Item ' + v.slice(-4), v, +(2.18 + Math.random()*4.5).toFixed(2), '🛍️');
+        $('#upcIn').value=''; beep(); toast('Item added to cart'); return;
+      }
+      if(a==='viewReceipt'){ renderPaper(); return go('s-rcpt'); }
+      if(a==='newOrder'){ state.items=[]; state.saved=0; state.paid=false; newTxn(); save(); renderItems(); go('s-receipt'); toast('New order started'); return; }
+      if(a==='clear'){ state.items=[]; state.saved=0; save(); renderItems(); toast('Cart cleared'); return; }
+    }
+    const item = e.target.closest('.item, .paper .li');
+    if(item && item.dataset.id) return openSheet(item.dataset.id);
+  });
+
+  $('#scrim').addEventListener('click', closeSheet);
+  $('#eDone').addEventListener('click', ()=>{
+    const it = state.items.find(i=>i.id===state.editing);
+    if(it){
+      it.name = $('#eName').value.trim() || it.name;
+      it.upc = $('#eUpc').value.trim() || it.upc;
+      it.price = Math.max(0, parseFloat($('#ePrice').value) || 0);
+      it.qty = Math.max(1, parseInt($('#eQty').value) || 1);
+      save(); renderItems();
+      if($('#s-rcpt').classList.contains('active')) renderPaper();
+    }
+    closeSheet(); toast('Item updated');
+  });
+  $('#eDel').addEventListener('click', ()=>{
+    state.items = state.items.filter(i=>i.id !== state.editing);
+    save(); renderItems();
+    if($('#s-rcpt').classList.contains('active')) renderPaper();
+    closeSheet(); toast('Item removed');
+  });
+
+  $('#checkoutBtn').addEventListener('click', ()=>{ renderItems(); go('s-checkout'); });
+  $('#payBtn').addEventListener('click', ()=>{
+    const b = $('#payBtn'); b.disabled = true; b.textContent = 'Processing…';
+    setTimeout(()=>{ b.disabled = false; b.innerHTML = 'Pay <span id="payAmt">' + money(totals().tot) + '</span>';
+      state.paid = true; save(); go('s-door'); toast('Payment approved'); }, 1500);
+  });
+  $('#s-splash').addEventListener('click', ()=> go('s-receipt'));
+
+  $$('[data-bind]').forEach(el=>{
+    el.addEventListener('input', ()=>{
+      if(el.tagName === 'INPUT'){ setP(el.dataset.bind, el.value); renderItems(); }
+      else { setP(el.dataset.bind, el.textContent); }
+      if(el.dataset.bind === 'store.name') $('#hdStore').textContent = el.textContent;
+    });
+    el.addEventListener('blur', syncFields);
+  });
+
+  function tick(){ const d = new Date(); $('#clock').textContent = d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/,''); }
+  tick(); setInterval(tick, 20000);
+  window.addEventListener('pagehide', stopCamera);
+
+  load(); syncFields(); renderItems(); renderPaper();
+  $('#hdStore').textContent = state.store.name;
+  setTimeout(()=> go('s-receipt'), 60);
+})();
+</script>
+</body>
+</html>
